@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lay Out General Store</title>
 <meta name="theme-color" content="#1340C1">
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 :root{--bg:#F2F4F7;--surface:#fff;--ink:#1B1F24;--muted:#5E6873;--line:#D3D9E0;--accent:#EC0087;--accent-bg:#FDE6F2;
   --blue:#1340C1;--blue-bg:#EAF0FB;--empty:#EEF1F5;--orange:#C2571A;--orange-bg:#FBE3D3;--bad:#B42318;--bad-bg:#FAD6CF;
@@ -22,7 +21,6 @@ main{max-width:900px;margin:0 auto;padding:12px 12px 40px}
 .tabs2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .tabs2 button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px;font:500 15px var(--ui);cursor:pointer}
 .tabs2 button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);font-weight:700}
-.row{display:flex;gap:8px}
 input{flex:1;min-width:0;font:500 15px var(--mono);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .btn{border:1px solid var(--line);background:var(--blue-bg);color:var(--blue);border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
 .btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -51,10 +49,6 @@ input{flex:1;min-width:0;font:500 15px var(--mono);color:var(--ink);background:#
 .nrb.hit{background:var(--orange-bg);border-color:var(--orange);color:var(--orange)}
 .nrb.sel{background:var(--accent);border-color:var(--accent);color:#fff}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
-#scan{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}
-#scan[hidden]{display:none}
-#reader{width:min(420px,92vw);background:#000;border-radius:12px;overflow:hidden}
-#scanTxt{color:#fff;font-size:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -64,18 +58,13 @@ input{flex:1;min-width:0;font:500 15px var(--mono);color:var(--ink);background:#
   <div class="sub" id="stData">Memuat data…</div>
 </div></header>
 <main>
-  <div class="box">
-    <div class="tabs2" id="mode"><button data-m="produk" aria-pressed="false">Scan produk</button><button data-m="rak" aria-pressed="true">Scan rak</button></div>
-    <div class="row"><input id="q" placeholder="Scan / ketik kode rak" autocomplete="off" autocapitalize="characters"><button class="btn" id="ok">OK</button><button class="btn acc" id="cam">Scan</button></div>
-    <div id="res"></div>
-  </div>
+  <div class="box" id="resBox" hidden><div id="res"></div></div>
   <div class="box">
     <div class="tabs2" id="sloc"></div>
     <div id="map"><div class="empty">Memuat lay out…</div></div>
   </div>
   <div class="box" id="warn" hidden></div>
 </main>
-<div id="scan" hidden><div id="reader"></div><div id="scanTxt">Arahkan kamera ke barcode / QR</div><button class="btn ghost" id="scanClose">Tutup</button></div>
 <script>
 /* Sumber data: Google Sheets "Lay Out (RM)", sheet "Data ERP"
    Kolom: Item Code | Material Description | SLoc | Rack | Satuan | Stok  (spreadsheet dibagikan: siapa saja yang memiliki link) */
@@ -147,46 +136,12 @@ function itemHtml(o,withLoc){return `<div class="it"><div><b>${esc(o.desc)}</b><
 
 function showLoc(c){const ps=BYLOC.get(c)||[];SEL=c;HITS=new Set();
   const sl=c.split("-")[0];if(sl!==CUR&&SLOCS.includes(sl)){CUR=sl;document.querySelectorAll("#sloc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===CUR));}
-  $("res").innerHTML=`<span class="chip">${esc(c)}</span><div class="small">${ps.length?ps.length+" produk di rak ini":"Rak ini kosong"}</div>`+ps.map(o=>itemHtml(o)).join("");
-  render();}
-function findLoc(text){
-  let s=String(text).toUpperCase().trim().replace(/\s+/g,"-").replace(/_/g,"-");
-  let sl=CUR;const m=s.match(/^RM-?0?(\d{1,2})-?(.*)$/);if(m){sl="RM"+pad(+m[1]);s=m[2];}
-  const rk=parseRack(s);if(!rk)return "";const c=`${sl}-${rk.key}`;
-  if(BYLOC.has(c))return c;
-  if(!rk.nr){const R=ITEMS.some(o=>o.sloc===sl&&o.rack.rak===rk.rak);return R?c:"";}
-  return "";}
-function cariRak(text){if(!text.trim())return;const c=findLoc(text);
-  if(!c){$("res").innerHTML=`<div class="msg bad">Kode rak "${esc(text)}" tidak ditemukan.</div>`;return;}showLoc(c);}
-function cariProduk(text){const q=text.trim().toLowerCase();if(!q){HITS=new Set();$("res").innerHTML="";render();return;}
-  let hs=ITEMS.filter(o=>o.item.toLowerCase()===q);if(!hs.length)hs=ITEMS.filter(o=>o.item.toLowerCase().includes(q)||o.desc.toLowerCase().includes(q));
-  SEL="";HITS=new Set(hs.map(o=>o.loc));
-  if(hs.length&&!hs.some(o=>o.sloc===CUR)){CUR=hs[0].sloc;document.querySelectorAll("#sloc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===CUR));}
-  $("res").innerHTML=hs.length?`<div class="msg find">${hs.length} item ditemukan di ${HITS.size} lokasi</div>`+hs.slice(0,50).map(o=>itemHtml(o,`<span class="lc" data-loc="${o.loc}">${esc(o.loc)}</span>`)).join("")+(hs.length>50?`<div class="small" style="margin-top:6px">Ditampilkan 50 pertama, ketik lebih lengkap.</div>`:"")
-    :`<div class="msg bad">Produk "${esc(text)}" tidak ditemukan.</div>`;
-  render();}
-function go(){const v=$("q").value;MODE==="rak"?cariRak(v):cariProduk(v);}
-
-$("mode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;MODE=b.dataset.m;
-  document.querySelectorAll("#mode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("q").placeholder=MODE==="rak"?"Scan / ketik kode rak":"Scan / ketik item code atau nama produk";$("q").value="";$("res").innerHTML="";SEL="";HITS=new Set();render();$("q").focus();});
-$("ok").addEventListener("click",go);
-$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go();}});
-$("sloc").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;CUR=b.dataset.s;
+  $("resBox").hidden=false;
+  $("res").innerHTML=`<span class="chip" style="margin-top:0">${esc(c)}</span><div class="small">${ps.length?ps.length+" produk di rak ini":"Rak ini kosong"}</div>`+ps.map(o=>itemHtml(o)).join("");
+  render();$("resBox").scrollIntoView({behavior:"smooth",block:"nearest"});}
+$("sloc").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;CUR=b.dataset.s;SEL="";$("resBox").hidden=true;
   document.querySelectorAll("#sloc button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
-$("map").addEventListener("click",e=>{const b=e.target.closest("[data-loc]");if(!b)return;MODE==="produk"&&HITS.size?showLoc(b.dataset.loc):showLoc(b.dataset.loc);});
-$("res").addEventListener("click",e=>{const b=e.target.closest(".lc[data-loc]");if(b){showLoc(b.dataset.loc);document.getElementById("map").scrollIntoView({behavior:"smooth"});}});
-
-/* kamera */
-let qr=null;
-$("cam").addEventListener("click",async()=>{$("scan").hidden=false;
-  if(!window.Html5Qrcode){$("scanTxt").textContent="Pemindai gagal dimuat. Cek internet.";return;}
-  try{qr=qr||new Html5Qrcode("reader");
-    await qr.start({facingMode:"environment"},{fps:12,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.floor(Math.min(w,h)*.6)})},
-      txt=>{stopCam();$("q").value=txt.trim();go();},()=>{});
-  }catch(e){$("scanTxt").textContent="Kamera tidak bisa dibuka. Izinkan akses kamera.";}});
-async function stopCam(){$("scan").hidden=true;try{if(qr&&qr.isScanning)await qr.stop();}catch(e){}}
-$("scanClose").addEventListener("click",stopCam);
+$("map").addEventListener("click",e=>{const b=e.target.closest("[data-loc]");if(b)showLoc(b.dataset.loc);});
 load();setInterval(()=>{if(!document.hidden)load();},5*60*1000);
 </script>
 </body>
