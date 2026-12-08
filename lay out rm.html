@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lay Out General Store</title>
+<meta name="theme-color" content="#1340C1">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--bg:#F2F4F7;--surface:#fff;--ink:#1B1F24;--muted:#5E6873;--line:#D3D9E0;--accent:#EC0087;--accent-bg:#FDE6F2;
+  --blue:#1340C1;--blue-bg:#EAF0FB;--empty:#EEF1F5;--orange:#C2571A;--orange-bg:#FBE3D3;--bad:#B42318;--bad-bg:#FAD6CF;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#F4F6F8}
+header .in{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:18px}header h1 span{color:#FFC2E3}
+.stats{display:flex;gap:14px;font-size:13px}.stats b{font-size:16px}
+.sub{width:100%;font-size:12px;opacity:.85}
+main{max-width:900px;margin:0 auto;padding:12px 12px 40px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tabs2 button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px;font:500 15px var(--ui);cursor:pointer}
+.tabs2 button[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);font-weight:700}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;font:500 15px var(--mono);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{border:1px solid var(--line);background:var(--blue-bg);color:var(--blue);border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.chip{display:inline-block;font:700 18px var(--mono);color:var(--blue);background:var(--blue-bg);border:1.5px solid var(--blue);border-radius:8px;padding:3px 10px;margin-top:12px}
+.small{font-size:12px;color:var(--muted)}
+.it{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.it b{display:block;font-size:14px}.it .code{font:500 13px var(--mono);color:var(--muted)}
+.it .stk{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}.it .stk b{display:inline;color:var(--ink);font-size:15px}
+.locs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.lc{font:600 12px var(--mono);border:1px solid var(--blue);color:var(--blue);background:var(--blue-bg);border-radius:6px;padding:2px 6px;cursor:pointer}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}.msg.find{background:var(--orange-bg);color:var(--orange)}
+.racks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px 16px}
+.rk h4{margin:0 0 6px;font-size:14px}
+.grid{display:grid;gap:4px;align-items:center}
+.grid .lv{font:600 11px var(--mono);color:var(--muted);text-align:center}
+.grid .kl{font:600 11px var(--mono);color:var(--muted);text-align:center;padding-top:2px}
+.cell{height:34px;border:1px solid var(--line);border-radius:6px;background:#fff;font:500 13px var(--ui);color:var(--ink);cursor:pointer;padding:0}
+.cell.e{background:var(--empty);border-style:dashed;color:transparent}
+.cell.hit{background:var(--orange-bg);border-color:var(--orange);color:var(--orange);font-weight:700}
+.cell.dim{opacity:.35}
+.cell.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.nr{display:flex;flex-wrap:wrap;gap:6px}
+.nrb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:500 13px var(--ui);cursor:pointer}
+.nrb.hit{background:var(--orange-bg);border-color:var(--orange);color:var(--orange)}
+.nrb.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+#scan{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}
+#scan[hidden]{display:none}
+#reader{width:min(420px,92vw);background:#000;border-radius:12px;overflow:hidden}
+#scanTxt{color:#fff;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Lay Out <span>General Store</span></h1>
+  <div class="stats"><span><b id="stLok">–</b> lokasi terisi</span><span><b id="stItem">–</b> item</span></div>
+  <div class="sub" id="stData">Memuat data…</div>
+</div></header>
+<main>
+  <div class="box">
+    <div class="tabs2" id="mode"><button data-m="produk" aria-pressed="false">Scan produk</button><button data-m="rak" aria-pressed="true">Scan rak</button></div>
+    <div class="row"><input id="q" placeholder="Scan / ketik kode rak" autocomplete="off" autocapitalize="characters"><button class="btn" id="ok">OK</button><button class="btn acc" id="cam">Scan</button></div>
+    <div id="res"></div>
+  </div>
+  <div class="box">
+    <div class="tabs2" id="sloc"></div>
+    <div id="map"><div class="empty">Memuat lay out…</div></div>
+  </div>
+  <div class="box" id="warn" hidden></div>
+</main>
+<div id="scan" hidden><div id="reader"></div><div id="scanTxt">Arahkan kamera ke barcode / QR</div><button class="btn ghost" id="scanClose">Tutup</button></div>
+<script>
+/* Sumber data: Google Sheets "Lay Out (RM)", sheet "Data ERP"
+   Kolom: Item Code | Material Description | SLoc | Rack | Satuan | Stok  (spreadsheet dibagikan: siapa saja yang memiliki link) */
+const SHEET_ID="1xrnBZlZp5jKZhojTTApRATRcqJvbwMnO-S0AAwCBdBI",SHEET="Data ERP";
+const SLOC_NAMA={RM05:"D5 (RM05)",RM17:"SD17 (RM17)"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+let ITEMS=[],BYLOC=new Map(),SLOCS=[],CUR="",MODE="rak",SEL="",HITS=new Set(),BAD=[];
+
+let cbN=0;
+function sheet(name){return new Promise((ok,no)=>{const cb="__gv"+(++cbN),s=document.createElement("script");
+  const t=setTimeout(()=>{done();no(new Error("timeout"));},20000);function done(){clearTimeout(t);delete window[cb];s.remove();}
+  window[cb]=r=>{done();if(r.status==="error")return no(new Error((r.errors&&r.errors[0]&&r.errors[0].detailed_message)||"error"));
+    const cols=r.table.cols.map(c=>(c.label||"").trim());
+    ok(r.table.rows.map(row=>{const o={};cols.forEach((c,i)=>{const x=row.c[i];o[c]=x==null?"":(x.f!=null?x.f:(x.v==null?"":x.v));});return o;}));};
+  s.onerror=()=>{done();no(new Error("network"));};
+  s.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;
+  document.head.appendChild(s);});}
+
+/* Rack ERP: "01-01-A" = rak-kolom-level, "NR" / "NR-L" = area non rak */
+function parseRack(v){const s=String(v).toUpperCase().replace(/\s+/g,"");let m=s.match(/^(\d{1,2})[-_./](\d{1,2})[-_./]([A-Z])$/);
+  if(m)return {rak:pad(+m[1]),kol:pad(+m[2]),lv:m[3],key:`${pad(+m[1])}-${pad(+m[2])}-${m[3]}`};
+  if(/^[A-Z][A-Z0-9-]*$/.test(s))return {nr:true,key:s};return null;}
+function normSloc(v){const m=String(v).toUpperCase().match(/RM\s*0?(\d{1,2})/);return m?"RM"+pad(+m[1]):String(v).toUpperCase().trim();}
+
+async function load(){
+  $("stData").textContent="Memuat data…";
+  try{
+    const data=await sheet(SHEET);ITEMS=[];BYLOC=new Map();BAD=[];
+    data.forEach((r,i)=>{const item=String(r["Item Code"]||"").trim(),desc=String(r["Material Description"]||"").trim();if(!item&&!desc)return;
+      const sl=normSloc(r["SLoc"]),rk=parseRack(r["Rack"]);
+      const o={row:i+2,item,desc,sloc:sl,rack:rk,sat:String(r["Satuan"]||""),stok:r["Stok"]};
+      if(!sl||!rk){BAD.push(o);return;}
+      o.loc=`${sl}-${rk.key}`;ITEMS.push(o);(BYLOC.get(o.loc)||BYLOC.set(o.loc,[]).get(o.loc)).push(o);});
+    SLOCS=[...new Set(ITEMS.map(o=>o.sloc))].sort();if(!SLOCS.includes(CUR))CUR=SLOCS[0]||"";
+    $("sloc").innerHTML=SLOCS.map(s=>`<button data-s="${s}" aria-pressed="${s===CUR}">${esc(SLOC_NAMA[s]||s)}</button>`).join("");
+    $("stData").textContent=`Data dari spreadsheet · dimuat ${new Date().toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}`;
+    render();renderWarn();
+  }catch(e){$("stData").textContent="Gagal memuat data";
+    $("map").innerHTML=`<div class="msg bad">Data tidak bisa dimuat (${esc(e.message)}). Cek internet dan pastikan spreadsheet dibagikan "Siapa saja yang memiliki link", lalu muat ulang halaman.</div>`;}
+}
+
+function render(){
+  const its=ITEMS.filter(o=>o.sloc===CUR),locs=new Set(its.map(o=>o.loc));
+  $("stLok").textContent=locs.size;$("stItem").textContent=its.length;
+  const racks={},nr={};
+  its.forEach(o=>{if(o.rack.nr){nr[o.loc]=(nr[o.loc]||0)+1;return;}
+    const R=racks[o.rack.rak]=racks[o.rack.rak]||{maxK:0,maxL:"A"};R.maxK=Math.max(R.maxK,+o.rack.kol);if(o.rack.lv>R.maxL)R.maxL=o.rack.lv;});
+  let h=`<div class="racks">`;
+  Object.keys(racks).sort().forEach(r=>{const R=racks[r],lvs=[];for(let c=R.maxL.charCodeAt(0);c>=65;c--)lvs.push(String.fromCharCode(c));
+    h+=`<div class="rk"><h4>Rak ${r}</h4><div class="grid" style="grid-template-columns:18px repeat(${R.maxK},1fr)">`;
+    lvs.forEach(lv=>{h+=`<span class="lv">${lv}</span>`;
+      for(let k=1;k<=R.maxK;k++){const c=`${CUR}-${r}-${pad(k)}-${lv}`,n=(BYLOC.get(c)||[]).length;
+        let cls=n?"":"e";if(c===SEL)cls="sel";else if(HITS.size)cls+=HITS.has(c)?" hit":" dim";
+        h+=`<button class="cell ${cls}" data-loc="${c}" aria-label="${c}">${n||""}</button>`;}});
+    h+=`<span></span>`;for(let k=1;k<=R.maxK;k++)h+=`<span class="kl">${pad(k)}</span>`;
+    h+=`</div></div>`;});
+  const nrk=Object.keys(nr).sort();
+  if(nrk.length)h+=`<div class="rk"><h4>Area non rak</h4><div class="nr">${nrk.map(c=>`<button class="nrb${c===SEL?" sel":HITS.has(c)?" hit":""}" data-loc="${c}">${esc(c)} (${nr[c]})</button>`).join("")}</div></div>`;
+  h+=`</div>`;
+  $("map").innerHTML=Object.keys(racks).length||nrk.length?h:`<div class="empty">Belum ada data untuk SLoc ini.</div>`;
+}
+function renderWarn(){$("warn").hidden=!BAD.length;
+  $("warn").innerHTML=`<b>Baris tanpa SLoc / Rack yang valid (${BAD.length})</b><div class="small">Perbaiki di spreadsheet, nomor baris:</div>`+BAD.slice(0,50).map(o=>`<div class="small">Baris ${o.row} · ${esc(o.item)} ${esc(o.desc)}</div>`).join("");}
+
+const stokTxt=o=>o.stok===""||o.stok==null?`<span class="small">belum diisi</span>`:`<b>${esc(o.stok)}</b> ${esc(o.sat)}`;
+function itemHtml(o,withLoc){return `<div class="it"><div><b>${esc(o.desc)}</b><span class="code">${esc(o.item)}</span>${withLoc?`<div class="locs">${withLoc}</div>`:""}</div><div class="stk">${stokTxt(o)}</div></div>`;}
+
+function showLoc(c){const ps=BYLOC.get(c)||[];SEL=c;HITS=new Set();
+  const sl=c.split("-")[0];if(sl!==CUR&&SLOCS.includes(sl)){CUR=sl;document.querySelectorAll("#sloc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===CUR));}
+  $("res").innerHTML=`<span class="chip">${esc(c)}</span><div class="small">${ps.length?ps.length+" produk di rak ini":"Rak ini kosong"}</div>`+ps.map(o=>itemHtml(o)).join("");
+  render();}
+function findLoc(text){
+  let s=String(text).toUpperCase().trim().replace(/\s+/g,"-").replace(/_/g,"-");
+  let sl=CUR;const m=s.match(/^RM-?0?(\d{1,2})-?(.*)$/);if(m){sl="RM"+pad(+m[1]);s=m[2];}
+  const rk=parseRack(s);if(!rk)return "";const c=`${sl}-${rk.key}`;
+  if(BYLOC.has(c))return c;
+  if(!rk.nr){const R=ITEMS.some(o=>o.sloc===sl&&o.rack.rak===rk.rak);return R?c:"";}
+  return "";}
+function cariRak(text){if(!text.trim())return;const c=findLoc(text);
+  if(!c){$("res").innerHTML=`<div class="msg bad">Kode rak "${esc(text)}" tidak ditemukan.</div>`;return;}showLoc(c);}
+function cariProduk(text){const q=text.trim().toLowerCase();if(!q){HITS=new Set();$("res").innerHTML="";render();return;}
+  let hs=ITEMS.filter(o=>o.item.toLowerCase()===q);if(!hs.length)hs=ITEMS.filter(o=>o.item.toLowerCase().includes(q)||o.desc.toLowerCase().includes(q));
+  SEL="";HITS=new Set(hs.map(o=>o.loc));
+  if(hs.length&&!hs.some(o=>o.sloc===CUR)){CUR=hs[0].sloc;document.querySelectorAll("#sloc button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===CUR));}
+  $("res").innerHTML=hs.length?`<div class="msg find">${hs.length} item ditemukan di ${HITS.size} lokasi</div>`+hs.slice(0,50).map(o=>itemHtml(o,`<span class="lc" data-loc="${o.loc}">${esc(o.loc)}</span>`)).join("")+(hs.length>50?`<div class="small" style="margin-top:6px">Ditampilkan 50 pertama, ketik lebih lengkap.</div>`:"")
+    :`<div class="msg bad">Produk "${esc(text)}" tidak ditemukan.</div>`;
+  render();}
+function go(){const v=$("q").value;MODE==="rak"?cariRak(v):cariProduk(v);}
+
+$("mode").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;MODE=b.dataset.m;
+  document.querySelectorAll("#mode button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("q").placeholder=MODE==="rak"?"Scan / ketik kode rak":"Scan / ketik item code atau nama produk";$("q").value="";$("res").innerHTML="";SEL="";HITS=new Set();render();$("q").focus();});
+$("ok").addEventListener("click",go);
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go();}});
+$("sloc").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;CUR=b.dataset.s;
+  document.querySelectorAll("#sloc button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+$("map").addEventListener("click",e=>{const b=e.target.closest("[data-loc]");if(!b)return;MODE==="produk"&&HITS.size?showLoc(b.dataset.loc):showLoc(b.dataset.loc);});
+$("res").addEventListener("click",e=>{const b=e.target.closest(".lc[data-loc]");if(b){showLoc(b.dataset.loc);document.getElementById("map").scrollIntoView({behavior:"smooth"});}});
+
+/* kamera */
+let qr=null;
+$("cam").addEventListener("click",async()=>{$("scan").hidden=false;
+  if(!window.Html5Qrcode){$("scanTxt").textContent="Pemindai gagal dimuat. Cek internet.";return;}
+  try{qr=qr||new Html5Qrcode("reader");
+    await qr.start({facingMode:"environment"},{fps:12,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.floor(Math.min(w,h)*.6)})},
+      txt=>{stopCam();$("q").value=txt.trim();go();},()=>{});
+  }catch(e){$("scanTxt").textContent="Kamera tidak bisa dibuka. Izinkan akses kamera.";}});
+async function stopCam(){$("scan").hidden=true;try{if(qr&&qr.isScanning)await qr.stop();}catch(e){}}
+$("scanClose").addEventListener("click",stopCam);
+load();setInterval(()=>{if(!document.hidden)load();},5*60*1000);
+</script>
+</body>
+</html>
